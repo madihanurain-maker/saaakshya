@@ -221,6 +221,14 @@
                   <button class="btn btn-danger-ghost btn-sm" type="button" id="clear-all"><svg><use href="#i-trash"/></svg><span data-i18n="vault.clearAll"></span></button>
                 </div>
               </div>
+              <div class="callout callout-warn store-msg" id="vault-store-msg" role="status" hidden>
+                <svg class="callout-icon"><use href="#i-alert"/></svg>
+                <p data-store-msg></p>
+              </div>
+              <div class="empty" id="vault-loading" role="status" hidden>
+                <span class="spinner" aria-hidden="true"></span>
+                <strong data-i18n="vault.loading"></strong>
+              </div>
               <div class="empty" id="vault-empty">
                 <span class="empty-icon"><svg><use href="#i-vault"/></svg></span>
                 <strong data-i18n="vault.emptyTitle"></strong>
@@ -236,6 +244,9 @@
                 <code>"hello" → 2cf24dba…9824</code>
                 <code>"Hello" → 185f8db3…1969</code>
               </div>
+              <h2 class="card-title storage-title"><svg><use href="#i-vault"/></svg><span data-i18n="vault.storageTitle"></span></h2>
+              <p data-i18n="vault.storageNote"></p>
+              <p class="small muted" id="vault-storage" aria-live="polite"></p>
             </aside>
           </div>
         </section>
@@ -474,6 +485,7 @@
 
   <script src="template.js"></script>
   <script src="hash.js"></script>
+  <script src="store.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

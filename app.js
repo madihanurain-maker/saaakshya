@@ -5,13 +5,16 @@
  * Privacy rules followed in this file:
  *  - Evidence files are only read locally (via hash.js) and are never sent anywhere.
  *  - All user-provided text is inserted with textContent / safe DOM creation (no innerHTML).
- *  - State lives in memory only. The single thing saved to the browser is the language choice.
+ *  - Evidence files and their fingerprints are saved in this browser's IndexedDB (store.js), on this
+ *    device only, until the user removes them. Incident details, the draft and checklist stay in memory.
+ *    The language choice is kept in localStorage.
  */
 (function () {
   'use strict';
 
   var T = window.SaakshyaaText;
   var H = window.SaakshyaaHash;
+  var S = window.SaakshyaaStore;
 
   var LARGE_FILE_BYTES = 200 * 1024 * 1024; // ask before fingerprinting files above this
   var VIEWS = ['overview', 'vault', 'incident', 'report', 'draft', 'checklist'];
@@ -42,10 +45,13 @@
     savedAt: null,
     reportViewed: false,
     draft: { text: '', edited: false, generated: false },
-    checklist: new Array(CHECK_ITEMS).fill(false)
+    checklist: new Array(CHECK_ITEMS).fill(false),
+    storeAvailable: !!(S && S.supported()), // can evidence be saved on this device?
+    loading: false                          // restoring saved evidence at start-up
   };
   var nextId = 1;
   var hashing = false;
+  var restorePromise = Promise.resolve();
 
   /* ------------------------------------------------------------------ */
   /* Helpers                                                            */
@@ -279,6 +285,7 @@
   async function addFiles(list) {
     var incoming = Array.prototype.slice.call(list || []);
     if (!incoming.length) return;
+    await restorePromise; // compare against saved evidence too
     var existing = {};
     state.files.forEach(function (f) { existing[f.key] = true; });
 
@@ -315,8 +322,8 @@
     accepted.forEach(function (f) {
       state.files.push({
         id: nextId++, file: f, key: fileKey(f), name: f.name, type: f.type || '', size: f.size,
-        lastModified: f.lastModified || 0, status: 'queued', hash: null, error: null,
-        progress: 0, engine: null, signal: { cancelled: false }
+        lastModified: f.lastModified || 0, addedAt: Date.now(), status: 'queued', hash: null, error: null,
+        progress: 0, engine: null, signal: { cancelled: false }, saved: 'pending', check: null
       });
     });
     toast(t('toast.added', { n: accepted.length }));
@@ -334,6 +341,7 @@
         item.progress = 0;
         updateFileNode(item);
         var lastPaint = 0;
+        var toSave = false;
         try {
           var res = await H.sha256File(item.file, {
             signal: item.signal,
@@ -347,6 +355,18 @@
           item.hash = res.hex;
           item.engine = res.engine;
           item.status = 'done';
+          // Same name and identical fingerprint as a file already in the vault: the same file again.
+          // (Identical content under a different name is kept and flagged as identical.)
+          var twin = state.files.find(function (f) {
+            return f !== item && f.status === 'done' && f.hash === item.hash && f.name === item.name;
+          });
+          if (twin) {
+            state.files = state.files.filter(function (f) { return f !== item; });
+            toast(t('toast.duplicate', { names: item.name }), 'warn');
+            afterFilesChanged();
+            continue;
+          }
+          toSave = true;
         } catch (err) {
           if (item.signal.cancelled) continue;
           item.status = 'error';
@@ -354,6 +374,7 @@
           toast(t('toast.readError', { name: item.name }), 'err');
         }
         afterFilesChanged();
+        if (toSave) await persistItem(item);
       }
     } finally {
       hashing = false;
@@ -366,6 +387,116 @@
     if (state.view === 'draft' && !state.draft.edited) generateDraft();
     if (state.view === 'report') renderReport();
     updateStats();
+  }
+
+  /* ---------- Saving on this device (IndexedDB via store.js) ---------- */
+  async function persistItem(item) {
+    if (!state.storeAvailable) { item.saved = 'off'; updateFileNode(item); return; }
+    item.saved = 'saving';
+    updateFileNode(item);
+    try {
+      await S.put({
+        id: item.id, name: item.name, type: item.type, size: item.size, lastModified: item.lastModified,
+        addedAt: item.addedAt, hash: item.hash, engine: item.engine, blob: item.file
+      });
+      if (item.signal.cancelled) { S.remove(item.id).catch(function () {}); return; } // removed while saving
+      item.saved = 'saved';
+      S.requestPersistence();
+    } catch (err) {
+      item.saved = 'failed';
+      toast(t(S.isQuotaError(err) ? 'store.quota' : 'store.saveFailed', { name: item.name }), 'err');
+    }
+    updateFileNode(item);
+    updateStorageInfo();
+  }
+
+  async function restoreSaved() {
+    if (!state.storeAvailable) { showStoreMsg('store.unavailable'); return; }
+    state.loading = true;
+    renderFiles();
+    var restored = 0;
+    try {
+      var recs = await S.getAll();
+      recs.sort(function (a, b) { return (a.addedAt || 0) - (b.addedAt || 0) || a.id - b.id; });
+      recs.forEach(function (rec) {
+        if (!rec || typeof rec.id !== 'number' || !rec.blob) return;
+        state.files.push({
+          id: rec.id, file: rec.blob, key: rec.name + '|' + rec.size + '|' + rec.lastModified,
+          name: rec.name, type: rec.type || '', size: rec.size, lastModified: rec.lastModified || 0,
+          addedAt: rec.addedAt || 0, status: rec.hash ? 'done' : 'queued', hash: rec.hash || null, error: null,
+          progress: rec.hash ? 1 : 0, engine: rec.engine || null, signal: { cancelled: false },
+          saved: 'saved', check: rec.hash ? 'pending' : null
+        });
+        nextId = Math.max(nextId, rec.id + 1);
+        restored++;
+      });
+    } catch (err) {
+      state.storeAvailable = false;
+      showStoreMsg('store.loadFailed');
+    }
+    state.loading = false;
+    afterFilesChanged();
+    if (restored) toast(t('store.restored', { n: restored }));
+    processQueue();
+    verifyRestored();
+  }
+
+  /** Re-fingerprint restored copies in the background to confirm they still match the saved fingerprint. */
+  async function verifyRestored() {
+    var list = state.files.filter(function (f) { return f.check === 'pending'; });
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (item.signal.cancelled) continue;
+      try {
+        var res = await H.sha256File(item.file, { signal: item.signal });
+        if (item.signal.cancelled) continue;
+        item.check = res.hex === item.hash ? 'ok' : 'mismatch';
+      } catch (err) {
+        if (item.signal.cancelled) continue;
+        item.check = 'unreadable';
+      }
+      if (item.check !== 'ok') toast(t('store.' + item.check, { name: item.name }), 'err');
+      updateFileNode(item);
+    }
+  }
+
+  function showStoreMsg(key) {
+    var box = $('#vault-store-msg');
+    if (!box) return;
+    $('[data-store-msg]', box).dataset.i18n = key;
+    $('[data-store-msg]', box).textContent = t(key);
+    box.hidden = false;
+  }
+
+  function updateStorageInfo() {
+    var out = $('#vault-storage');
+    if (!out) return;
+    if (!state.storeAvailable) { out.textContent = t('store.tabOnlyAll'); return; }
+    var saved = state.files.filter(function (f) { return f.saved === 'saved'; });
+    var total = saved.reduce(function (s, f) { return s + f.size; }, 0);
+    var text = t('store.summary', { n: saved.length, size: humanSize(total) });
+    out.textContent = text;
+    S.estimate().then(function (est) {
+      if (est && est.quota) out.textContent = text + ' ' + t('store.free', { size: humanSize(Math.max(0, est.quota - (est.usage || 0))) });
+    });
+  }
+
+  function storageNote(item) {
+    var map = null;
+    if (item.check === 'mismatch') map = ['bad', 'alert', 'store.mismatch'];
+    else if (item.check === 'unreadable') map = ['bad', 'alert', 'store.unreadable'];
+    else if (item.saved === 'saving') map = ['', 'info', 'store.saving'];
+    else if (item.saved === 'saved') map = ['saved', 'check', item.check === 'ok' ? 'store.savedChecked' : 'store.saved'];
+    else if (item.saved === 'failed') map = ['bad', 'alert', 'store.notSaved'];
+    else if (item.saved === 'off') map = ['', 'info', 'store.tabOnly'];
+    if (!map) return null;
+    return el('p', { cls: 'file-note store-note' + (map[0] ? ' ' + map[0] : '') }, [icon(map[1]), el('span', { text: t(map[2], { name: item.name }) })]);
+  }
+
+  async function clearSaved() {
+    if (!state.storeAvailable) return true;
+    try { await S.clear(); return true; }
+    catch (err) { toast(t('store.clearFailed'), 'err'); return false; }
   }
 
   function duplicatesOf(item) {
@@ -449,6 +580,9 @@
       }
     }
 
+    var note = storageNote(item);
+    if (note) li.appendChild(note);
+
     if (item.status === 'error') {
       li.appendChild(el('div', { cls: 'file-error' }, [
         el('span', { text: t('toast.readError', { name: item.name }) }),
@@ -491,10 +625,12 @@
     list.replaceChildren(frag);
 
     var n = state.files.length;
-    $('#vault-empty').hidden = n > 0;
+    $('#vault-loading').hidden = !state.loading;
+    $('#vault-empty').hidden = n > 0 || state.loading;
     $('#vault-count').textContent = t('vault.count', { n: n });
     $('#copy-all').disabled = !state.files.some(function (f) { return f.status === 'done'; });
-    $('#clear-all').disabled = n === 0;
+    $('#clear-all').disabled = n === 0 || state.loading;
+    updateStorageInfo();
     var badge = $('#nav-badge-vault');
     badge.hidden = n === 0;
     badge.textContent = String(n);
@@ -505,6 +641,9 @@
     if (!item) return;
     item.signal.cancelled = true;
     var li = $('#file-list li[data-id="' + id + '"]');
+    if (state.storeAvailable) {
+      S.remove(id).catch(function () { toast(t('store.removeFailed', { name: item.name }), 'err'); });
+    }
     var finish = function () {
       state.files = state.files.filter(function (f) { return f.id !== id; });
       afterFilesChanged();
@@ -525,7 +664,7 @@
     state.files.forEach(function (f) { f.signal.cancelled = true; });
     state.files = [];
     afterFilesChanged();
-    toast(t('toast.cleared'));
+    if (await clearSaved()) toast(t('toast.cleared'));
   }
 
   function copyAllHashes() {
@@ -880,6 +1019,7 @@
     if (!ok) return;
     state.files.forEach(function (f) { f.signal.cancelled = true; });
     state.files = [];
+    var storeCleared = await clearSaved();
     resetIncident();
     state.reportViewed = false;
     state.draft = { text: '', edited: false, generated: false };
@@ -887,7 +1027,7 @@
     state.checklist = new Array(CHECK_ITEMS).fill(false);
     renderChecklist();
     afterFilesChanged();
-    toast(t('toast.everythingCleared'));
+    if (storeCleared) toast(t('toast.everythingCleared'));
   }
 
   /* ------------------------------------------------------------------ */
@@ -975,9 +1115,10 @@
       copyText(draft.value).then(function () { toast(t('toast.copied')); }, function () { toast(t('toast.copyFailed'), 'err'); });
     });
 
-    // Warn before leaving with unsaved work (everything is memory-only).
+    // Warn before leaving with work that is not saved on the device (incident, draft, unsaved files).
     window.addEventListener('beforeunload', function (e) {
-      if (state.files.length || state.incident || state.incidentDirty || state.draft.edited) {
+      var unsavedFiles = state.files.some(function (f) { return f.saved !== 'saved'; });
+      if (unsavedFiles || state.incident || state.incidentDirty || state.draft.edited) {
         e.preventDefault();
         e.returnValue = t('gen.leaveWarning');
         return e.returnValue;
@@ -998,10 +1139,12 @@
     try { saved = localStorage.getItem(LANG_KEY); } catch (e) { saved = null; }
     state.lang = saved === 'hi' ? 'hi' : 'en';
     selfTest();
+    state.loading = state.storeAvailable; // avoid flashing the empty state before saved files load
     wire();
     applyLanguage();
     routeFromHash(true);
     setSidebar(false);
+    restorePromise = restoreSaved();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

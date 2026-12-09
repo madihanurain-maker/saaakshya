@@ -22,7 +22,7 @@ Saakshyaa is **not** a law-enforcement platform, legal service, forensic certifi
 | Section | What it does |
 |---|---|
 | **Overview** | Welcome screen, evidence and fingerprint counts, documentation progress, checklist progress, quick actions, privacy status, key warnings, and a "Clear everything" button. |
-| **Evidence vault** | Drag-and-drop or choose multiple files (images, video, audio, PDF, text, office documents, chat exports). Shows name, type, size and device-reported last-modified date. Fingerprints each file locally with progress and status. Skips duplicate selections and rejects unsupported types with clear messages. Warns before processing files over 200 MB. Has copy-hash, copy-all, remove and clear-all buttons. Flags files with identical content. |
+| **Evidence vault** | Drag-and-drop or choose multiple files (images, video, audio, PDF, text, office documents, chat exports). Shows name, type, size and device-reported last-modified date. Fingerprints each file locally with progress and status. Skips duplicate selections and rejects unsupported types with clear messages. Warns before processing files over 200 MB. Has copy-hash, copy-all, remove and clear-all buttons. Flags files with identical content. **Saves files and fingerprints in this browser on this device (IndexedDB)**, so they are still there after a refresh or restart, and re-checks each saved copy's fingerprint when the page loads. |
 | **Incident details** | Form for what happened, platform, date and approximate time noticed, URLs, the visible account, and notes. Validates input (required fields, future dates, invalid links, length limits) with clear messages. |
 | **Evidence report** | A structured A4 report with every field, the file table and full SHA-256 fingerprints. Labelled **"Generated at (device clock, not verified)"**, with disclaimers. Print it, or **Save as PDF** from the print dialog. |
 | **Complaint draft** | Editable draft built only from your saved details. Missing information appears as `[BRACKETED PLACEHOLDERS]`. Copy or regenerate it; regenerating asks first if you have edited the draft. |
@@ -52,6 +52,7 @@ A fingerprint does **not** prove authenticity, ownership, who created a file, wh
 | [print.css](print.css) | Print/PDF layout: prints only the report, on clean A4 pages |
 | [app.js](app.js) | App logic: navigation, vault, form, report, draft, checklist |
 | [hash.js](hash.js) | Local SHA-256 fingerprinting |
+| [store.js](store.js) | Saves evidence files and fingerprints in the browser's IndexedDB, on this device only |
 | [template.js](template.js) | All English and Hindi text, plus the complaint-draft template |
 | [FACTS.md](FACTS.md) | Register of verified facts with official sources and dates |
 | [start-saakshyaa.bat](start-saakshyaa.bat) | Double-click launcher for Windows |
@@ -112,8 +113,13 @@ The [demo-evidence](demo-evidence) folder contains three made-up files. Add all 
 
 **What is kept, and for how long**
 
-- Evidence, incident details, the draft and checklist ticks exist **only in this browser tab's memory**. **Refreshing or closing the tab erases them.** The browser warns before you leave if you have unsaved work. Print or copy your report and draft first.
-- The **only** thing stored on the device is your language choice (`localStorage`, key `saakshyaa.lang`).
+- **Evidence files and their fingerprints are saved in this browser on this device**, using IndexedDB, the browser's built-in local database (database `saakshyaa`, store `evidence`). Each record holds the original file bytes, name, type, size, device-reported last-modified time, the time it was added, and its SHA-256 fingerprint. They stay until you remove a file, use **Clear all** or **Clear everything** (both ask first), or clear this site's data in the browser. Nothing is uploaded.
+- **Anyone who can open this browser profile can open Saakshyaa and see the saved evidence.** On a shared or borrowed device, use **Clear all** when you finish. Private or incognito windows delete saved evidence when they close.
+- Saved evidence belongs to one browser on one device. It does not appear in another browser, and each address counts separately (for example `localhost:8000` and your GitHub Pages site).
+- When the page loads, each saved copy is fingerprinted again. If it no longer matches the saved fingerprint, the file is flagged so you can remove it and add the original again.
+- If the browser runs out of storage space, the file stays in the current tab only and a message explains what to do. Saakshyaa also asks the browser not to delete saved evidence when space runs low (the browser may decline; Firefox may ask you).
+- **Incident details, the draft and checklist ticks are not saved.** They exist only in this tab's memory and are erased by a refresh. The browser warns before you leave if you have any of these, or a file that could not be saved.
+- Your language choice is kept in `localStorage` (key `saakshyaa.lang`).
 
 **Limits (please read)**
 
@@ -159,12 +165,22 @@ Tested in Chromium (Claude desktop app's built-in browser) served from `http://l
 | Print / Save as PDF layout | PASS (rendered) | Printed to PDF with Chrome's print engine: A4, app interface hidden, readable full-length hashes, each file kept together across page breaks, disclaimers printed, in English and Hindi. The interactive print dialog itself was not clicked through. |
 | Complaint draft generation, editing, regenerate-with-confirmation | PASS | Draft uses only saved data; 9 placeholders for missing details; edit tracking works |
 | Checklist interactions | PASS | Ticking and unticking updates progress and the dashboard |
-| English ↔ Hindi switching | PASS | All 251 strings exist in both languages; the interface, report and unedited draft switch; checklist state kept |
+| English ↔ Hindi switching | PASS | All 271 strings exist in both languages; the interface, report and unedited draft switch; checklist state kept |
 | Mobile (375 px) and tablet (768 px) layouts | PASS | No horizontal overflow in any section; mobile menu opens, closes and navigates |
 | Long filenames and hashes | PASS | Wrap without breaking layout on screen and in print |
 | No evidence uploaded externally | PASS | Network log showed only GET requests for the app's own files from localhost. A deliberate external `fetch` was blocked by the security policy. |
+| Evidence saved in IndexedDB | PASS | A fictional PDF, PNG and text file were added. Each IndexedDB record held the original bytes, name, type, size, last-modified time, added time and fingerprint. Fingerprints recalculated from the stored bytes matched, and matched Python `hashlib`. |
+| Survives refresh | PASS | After reloading, all files reappeared in the same order with identical fingerprints, plus a "Restored 3 evidence file(s)" message and "fingerprint re-checked on load" on each file |
+| Survives closing and reopening | PASS | The tab was closed and the app opened in a new tab; all saved files were restored |
+| Duplicate detection | PASS | The same file again (same name, size and date) was skipped at once. The same name with identical content but a different date was skipped after fingerprinting. A renamed copy was kept and flagged "Identical content". IndexedDB held one record per kept file. |
+| Remove one file deletes its record | PASS | The IndexedDB record disappeared; the others stayed |
+| Clear all (cancel and confirm) | PASS | Real clicks. Cancel kept all records; confirm left 0 records, and the empty state showed after a reload |
+| Clear everything | PASS | Removed saved evidence (0 records) and incident details |
+| Storage-full handling | PASS (simulated) | A `QuotaExceededError` was simulated. The file stayed in the tab marked "Not saved on this device", with an explanation message; nothing was written |
+| Saved copy altered | PASS | A saved copy's bytes were changed directly in IndexedDB. On the next load it was flagged "no longer matches its fingerprint" |
+| Report, draft, dashboard and Hindi with restored files | PASS | Restored files appear in the report and counts; the new messages show in Hindi |
 
-**Not tested automatically:** the operating system's own file-picker window, dragging from Windows File Explorer (simulated with real browser drag events instead), the interactive print dialog, and browsers other than Chromium. Please try these by hand before a demo, for example in Firefox and on a phone.
+**Not tested automatically:** saving very large files (hundreds of MB) in IndexedDB, a real full disk (simulated instead), private/incognito windows, the operating system's own file-picker window, dragging from Windows File Explorer (simulated with real browser drag events instead), the interactive print dialog, and browsers other than Chromium. Please try these by hand before a demo, for example in Firefox and on a phone.
 
 ---
 
