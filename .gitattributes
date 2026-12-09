@@ -1,0 +1,3 @@
+# Keep demo files byte-for-byte identical on every computer,
+# so their SHA-256 fingerprints match the values listed in README.md.
+demo-evidence/** -text

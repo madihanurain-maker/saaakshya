@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Privacy: block every network request except this site's own files.
+       Evidence is processed locally; no external scripts, fonts, images or connections are allowed. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Saakshyaa: a private, local evidence organisation and complaint preparation workspace.">
+  <meta name="theme-color" content="#0A1A2F">
+  <title>Saakshyaa — Private evidence workspace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A1A2F'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V9z' fill='none' stroke='%232DD4BF' stroke-width='2'/%3E%3Ccircle cx='16' cy='15' r='3' fill='%232DD4BF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="print.css" media="print">
+</head>
+<body>
+  <!-- Icon sprite (inline so no extra requests are made) -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2.5l7.5 2.8v5.9c0 4.8-3.2 8.9-7.5 10.3-4.3-1.4-7.5-5.5-7.5-10.3V5.3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.6" fill="currentColor"/><path d="M7.6 11c1.2-2.2 2.7-3.3 4.4-3.3s3.2 1.1 4.4 3.3c-1.2 2.2-2.7 3.3-4.4 3.3S8.8 13.2 7.6 11z" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></g></symbol>
+    <symbol id="i-vault" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 7.5l8-4 8 4v9l-8 4-8-4z"/><path d="M4 7.5l8 4 8-4M12 11.5v9"/></g></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5l5 5L9 20H4v-5z"/><path d="M12.5 6.5l5 5"/></g></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14.5 3v4.5H19M9 12h7M9 15.5h7M9 8.5h3"/></g></symbol>
+    <symbol id="i-draft" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 016.5 4h11A2.5 2.5 0 0120 6.5v8a2.5 2.5 0 01-2.5 2.5H10l-4.5 3.5V17A2.5 2.5 0 014 14.5z"/><path d="M8.5 9h7M8.5 12h4.5"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-checklist" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4.5M7.5 9L12 4.5 16.5 9"/><path d="M4.5 14.5v3a2 2 0 002 2h11a2 2 0 002-2v-3"/></g></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 00-2-2h-7a2 2 0 00-2 2v7a2 2 0 002 2h2"/></g></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></g></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 017 0v3"/></g></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.4v.1"/></g></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/></g></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/></g></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></g></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M18 14v4.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 014 18.5v-11A1.5 1.5 0 015.5 6H10"/></g></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5"/></g></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4.5 3.5"/></g></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.2"/><path d="M16 10.5l5-3v9l-5-3z"/></g></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 10v4M9 7v10M13 4.5v15M17 8v8M21 11v2"/></g></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M16 14.6c2.4 0 4 1.4 4.6 4.4"/></g></symbol>
+    <symbol id="i-fingerprint" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 6.2A8 8 0 0120 12v1.5"/><path d="M4.2 10.5A8 8 0 004 12c0 2.2.4 4 1.2 5.6"/><path d="M8 12a4 4 0 018 0v1.3c0 2.3.5 4.3 1.4 6"/><path d="M12 12v1.5c0 3 .9 5.6 2.4 7.5"/><path d="M8.2 15.5c.3 1.9 1 3.6 2 5"/></g></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
+  <noscript><p class="noscript" data-i18n="gen.noscript">Saakshyaa needs JavaScript turned on. Everything runs locally in your browser.</p></noscript>
+
+  <div class="app" id="app">
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary">
+      <div class="brand">
+        <span class="brand-mark"><svg><use href="#i-logo"/></svg></span>
+        <span class="brand-text">
+          <span class="brand-name" data-i18n="app.name"></span>
+          <span class="brand-tag" data-i18n="app.tagline"></span>
+        </span>
+        <button class="icon-btn sidebar-close" type="button" id="sidebar-close" data-i18n-aria="a11y.closeMenu"><svg><use href="#i-x"/></svg></button>
+      </div>
+
+      <nav class="nav" aria-label="Sections">
+        <p class="nav-label" data-i18n="nav.section.workspace"></p>
+        <a class="nav-link" href="#overview" data-nav="overview"><svg><use href="#i-grid"/></svg><span data-i18n="nav.overview"></span></a>
+        <a class="nav-link" href="#vault" data-nav="vault"><svg><use href="#i-vault"/></svg><span data-i18n="nav.vault"></span><span class="nav-badge" id="nav-badge-vault" hidden></span></a>
+        <a class="nav-link" href="#incident" data-nav="incident"><svg><use href="#i-edit"/></svg><span data-i18n="nav.incident"></span><span class="nav-dot" id="nav-dot-incident" hidden></span></a>
+        <p class="nav-label" data-i18n="nav.section.prepare"></p>
+        <a class="nav-link" href="#report" data-nav="report"><svg><use href="#i-report"/></svg><span data-i18n="nav.report"></span></a>
+        <a class="nav-link" href="#draft" data-nav="draft"><svg><use href="#i-draft"/></svg><span data-i18n="nav.draft"></span></a>
+        <p class="nav-label" data-i18n="nav.section.guidance"></p>
+        <a class="nav-link" href="#checklist" data-nav="checklist"><svg><use href="#i-checklist"/></svg><span data-i18n="nav.checklist"></span></a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="local-pill">
+          <span class="pulse" aria-hidden="true"></span>
+          <span>
+            <strong data-i18n="side.local"></strong>
+            <small data-i18n="side.localSub"></small>
+          </span>
+        </div>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <!-- ============ MAIN ============ -->
+    <div class="main-col">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-controls="sidebar" aria-expanded="false" data-i18n-aria="a11y.menu"><svg><use href="#i-menu"/></svg></button>
+        <div class="topbar-title">
+          <span class="crumb" data-i18n="app.name"></span>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <span class="crumb-current" id="crumb-current"></span>
+        </div>
+        <div class="topbar-actions">
+          <span class="chip chip-teal topbar-chip"><svg><use href="#i-lock"/></svg><span data-i18n="side.local"></span></span>
+          <button class="btn btn-ghost btn-sm lang-btn" type="button" id="lang-btn" data-i18n="lang.toggle" data-i18n-aria="lang.toggleLabel"></button>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1">
+
+        <!-- ===== OVERVIEW ===== -->
+        <section class="view" id="view-overview" data-view="overview" aria-labelledby="ov-title">
+          <div class="hero">
+            <div class="hero-grid" aria-hidden="true"></div>
+            <div class="hero-content">
+              <p class="eyebrow"><svg><use href="#i-lock"/></svg><span data-i18n="ov.eyebrow"></span></p>
+              <h1 id="ov-title" data-i18n="ov.title"></h1>
+              <p class="hero-lead" data-i18n="ov.lead"></p>
+              <div class="hero-actions">
+                <a class="btn btn-primary" href="#vault"><svg><use href="#i-upload"/></svg><span data-i18n="ov.ctaAdd"></span></a>
+                <a class="btn btn-glass" href="#checklist"><span data-i18n="ov.ctaChecklist"></span><svg><use href="#i-arrow"/></svg></a>
+              </div>
+            </div>
+            <div class="hero-visual" aria-hidden="true">
+              <div class="hash-orbit">
+                <span class="orbit-ring r1"></span><span class="orbit-ring r2"></span><span class="orbit-ring r3"></span>
+                <span class="orbit-core"><svg><use href="#i-fingerprint"/></svg></span>
+              </div>
+              <code class="hero-hash" id="hero-hash">e3b0c442 98fc1c14 9afbf4c8 996fb924 27ae41e4 649b934c a495991b 7852b855</code>
+            </div>
+          </div>
+
+          <div class="stats">
+            <a class="stat card" href="#vault">
+              <span class="stat-icon"><svg><use href="#i-vault"/></svg></span>
+              <span class="stat-num" id="stat-files">0</span>
+              <span class="stat-label" data-i18n="ov.stat.files"></span>
+            </a>
+            <a class="stat card" href="#vault">
+              <span class="stat-icon"><svg><use href="#i-fingerprint"/></svg></span>
+              <span class="stat-num" id="stat-hashes">0</span>
+              <span class="stat-label" data-i18n="ov.stat.hashes"></span>
+            </a>
+            <div class="stat card">
+              <span class="ring" id="stat-ring" aria-hidden="true"></span>
+              <span class="stat-num" id="stat-progress">0%</span>
+              <span class="stat-label" data-i18n="ov.stat.progress"></span>
+            </div>
+            <a class="stat card" href="#checklist">
+              <span class="stat-icon"><svg><use href="#i-checklist"/></svg></span>
+              <span class="stat-num" id="stat-checklist">0/6</span>
+              <span class="stat-label" data-i18n="ov.stat.checklist"></span>
+            </a>
+          </div>
+
+          <div class="ov-grid">
+            <div class="card pad">
+              <h2 class="card-title" data-i18n="ov.progressTitle"></h2>
+              <div class="bar" aria-hidden="true"><span id="progress-bar"></span></div>
+              <ol class="steps" id="progress-steps">
+                <li data-step="evidence"><a href="#vault"><span class="step-dot"><svg><use href="#i-check"/></svg></span><span data-i18n="ov.step.evidence"></span><svg class="step-go"><use href="#i-arrow"/></svg></a></li>
+                <li data-step="hashes"><a href="#vault"><span class="step-dot"><svg><use href="#i-check"/></svg></span><span data-i18n="ov.step.hashes"></span><svg class="step-go"><use href="#i-arrow"/></svg></a></li>
+                <li data-step="incident"><a href="#incident"><span class="step-dot"><svg><use href="#i-check"/></svg></span><span data-i18n="ov.step.incident"></span><svg class="step-go"><use href="#i-arrow"/></svg></a></li>
+                <li data-step="report"><a href="#report"><span class="step-dot"><svg><use href="#i-check"/></svg></span><span data-i18n="ov.step.report"></span><svg class="step-go"><use href="#i-arrow"/></svg></a></li>
+                <li data-step="draft"><a href="#draft"><span class="step-dot"><svg><use href="#i-check"/></svg></span><span data-i18n="ov.step.draft"></span><svg class="step-go"><use href="#i-arrow"/></svg></a></li>
+              </ol>
+            </div>
+
+            <div class="card pad privacy-card">
+              <h2 class="card-title"><svg><use href="#i-lock"/></svg><span data-i18n="ov.privacyTitle"></span></h2>
+              <dl class="kv">
+                <div><dt data-i18n="ov.p.files"></dt><dd><span class="ok-dot"></span><span data-i18n="ov.p.filesVal"></span></dd></div>
+                <div><dt data-i18n="ov.p.engine"></dt><dd><span class="ok-dot" id="engine-dot"></span><span id="engine-val"></span></dd></div>
+                <div><dt data-i18n="ov.p.tracking"></dt><dd><span class="ok-dot"></span><span data-i18n="ov.p.trackingVal"></span></dd></div>
+                <div><dt data-i18n="ov.p.accounts"></dt><dd><span class="ok-dot"></span><span data-i18n="ov.p.accountsVal"></span></dd></div>
+                <div><dt data-i18n="ov.p.memory"></dt><dd><span class="warn-dot"></span><span data-i18n="ov.p.memoryVal"></span></dd></div>
+              </dl>
+              <button class="btn btn-danger-ghost btn-sm" type="button" id="clear-everything"><svg><use href="#i-trash"/></svg><span data-i18n="ov.clearAll"></span></button>
+            </div>
+          </div>
+
+          <h2 class="section-h" data-i18n="ov.quickTitle"></h2>
+          <div class="quick">
+            <a class="quick-card card" href="#vault"><span class="q-icon"><svg><use href="#i-vault"/></svg></span><strong data-i18n="nav.vault"></strong><span data-i18n="ov.q.vault"></span><svg class="q-go"><use href="#i-arrow"/></svg></a>
+            <a class="quick-card card" href="#incident"><span class="q-icon"><svg><use href="#i-edit"/></svg></span><strong data-i18n="nav.incident"></strong><span data-i18n="ov.q.incident"></span><svg class="q-go"><use href="#i-arrow"/></svg></a>
+            <a class="quick-card card" href="#report"><span class="q-icon"><svg><use href="#i-report"/></svg></span><strong data-i18n="nav.report"></strong><span data-i18n="ov.q.report"></span><svg class="q-go"><use href="#i-arrow"/></svg></a>
+            <a class="quick-card card" href="#draft"><span class="q-icon"><svg><use href="#i-draft"/></svg></span><strong data-i18n="nav.draft"></strong><span data-i18n="ov.q.draft"></span><svg class="q-go"><use href="#i-arrow"/></svg></a>
+          </div>
+
+          <div class="callout callout-warn">
+            <svg class="callout-icon"><use href="#i-alert"/></svg>
+            <div>
+              <strong data-i18n="ov.warnTitle"></strong>
+              <ul>
+                <li data-i18n="ov.w1"></li>
+                <li data-i18n="ov.w2"></li>
+                <li data-i18n="ov.w3"></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== VAULT ===== -->
+        <section class="view" id="view-vault" data-view="vault" aria-labelledby="vault-title" hidden>
+          <header class="view-head">
+            <div>
+              <h1 id="vault-title" data-i18n="vault.title"></h1>
+              <p class="lead" data-i18n="vault.lead"></p>
+            </div>
+          </header>
+
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="file-input" multiple class="visually-hidden"
+                   accept="image/*,video/*,audio/*,.pdf,.txt,.csv,.json,.html,.htm,.eml,.msg,.doc,.docx,.odt,.rtf,.xls,.xlsx,.ods,.ppt,.pptx,.zip">
+            <span class="drop-icon"><svg><use href="#i-upload"/></svg></span>
+            <p class="drop-title" data-i18n="vault.drop"></p>
+            <p class="drop-or" data-i18n="vault.or"></p>
+            <button class="btn btn-primary" type="button" id="choose-btn"><svg><use href="#i-file"/></svg><span data-i18n="vault.choose"></span></button>
+            <p class="drop-hint" data-i18n="vault.hint"></p>
+          </div>
+
+          <div class="vault-layout">
+            <div class="vault-main">
+              <div class="toolbar">
+                <span class="toolbar-count" id="vault-count" aria-live="polite"></span>
+                <div class="toolbar-actions">
+                  <button class="btn btn-ghost btn-sm" type="button" id="copy-all"><svg><use href="#i-copy"/></svg><span data-i18n="vault.copyAll"></span></button>
+                  <button class="btn btn-danger-ghost btn-sm" type="button" id="clear-all"><svg><use href="#i-trash"/></svg><span data-i18n="vault.clearAll"></span></button>
+                </div>
+              </div>
+              <div class="empty" id="vault-empty">
+                <span class="empty-icon"><svg><use href="#i-vault"/></svg></span>
+                <strong data-i18n="vault.emptyTitle"></strong>
+                <span data-i18n="vault.emptyText"></span>
+              </div>
+              <ul class="file-list" id="file-list" aria-live="polite"></ul>
+            </div>
+            <aside class="card pad explain">
+              <h2 class="card-title"><svg><use href="#i-fingerprint"/></svg><span data-i18n="vault.explainTitle"></span></h2>
+              <p data-i18n="vault.explain1"></p>
+              <p data-i18n="vault.explain2"></p>
+              <div class="mini-demo" aria-hidden="true">
+                <code>"hello" → 2cf24dba…9824</code>
+                <code>"Hello" → 185f8db3…1969</code>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ===== INCIDENT ===== -->
+        <section class="view" id="view-incident" data-view="incident" aria-labelledby="inc-title" hidden>
+          <header class="view-head">
+            <div>
+              <h1 id="inc-title" data-i18n="inc.title"></h1>
+              <p class="lead" data-i18n="inc.lead"></p>
+            </div>
+            <span class="chip" id="inc-status" aria-live="polite"></span>
+          </header>
+
+          <div class="incident-layout">
+            <form class="card pad form" id="incident-form" novalidate>
+              <div class="field">
+                <label for="f-what"><span data-i18n="inc.what"></span> <em class="req" data-i18n="inc.required"></em></label>
+                <p class="hint" id="f-what-hint" data-i18n="inc.whatHint"></p>
+                <textarea id="f-what" name="what" rows="6" maxlength="4000" aria-describedby="f-what-hint f-what-err" data-max="4000" required></textarea>
+                <div class="field-foot"><p class="error" id="f-what-err" role="alert"></p><span class="counter" data-counter-for="f-what"></span></div>
+              </div>
+
+              <div class="field">
+                <label for="f-platform"><span data-i18n="inc.platform"></span> <em class="req" data-i18n="inc.required"></em></label>
+                <p class="hint" id="f-platform-hint" data-i18n="inc.platformHint"></p>
+                <input id="f-platform" name="platform" type="text" list="platform-list" maxlength="100" autocomplete="off" aria-describedby="f-platform-hint f-platform-err" required>
+                <datalist id="platform-list">
+                  <option value="Instagram"><option value="Facebook"><option value="WhatsApp"><option value="X (Twitter)">
+                  <option value="YouTube"><option value="Telegram"><option value="Snapchat"><option value="LinkedIn">
+                  <option value="Email"><option value="Website"><option value="Dating app"><option value="SMS / phone">
+                </datalist>
+                <p class="error" id="f-platform-err" role="alert"></p>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="f-date"><span data-i18n="inc.date"></span> <em class="opt" data-i18n="inc.optional"></em></label>
+                  <input id="f-date" name="date" type="date" aria-describedby="f-date-err">
+                  <p class="error" id="f-date-err" role="alert"></p>
+                </div>
+                <div class="field">
+                  <label for="f-time"><span data-i18n="inc.time"></span> <em class="opt" data-i18n="inc.optional"></em></label>
+                  <input id="f-time" name="time" type="time">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="f-urls"><span data-i18n="inc.urls"></span> <em class="opt" data-i18n="inc.optional"></em></label>
+                <p class="hint" id="f-urls-hint" data-i18n="inc.urlsHint"></p>
+                <textarea id="f-urls" name="urls" rows="3" class="mono" maxlength="5000" spellcheck="false" placeholder="https://" aria-describedby="f-urls-hint f-urls-err"></textarea>
+                <p class="error" id="f-urls-err" role="alert"></p>
+              </div>
+
+              <div class="field">
+                <label for="f-account"><span data-i18n="inc.account"></span> <em class="opt" data-i18n="inc.optional"></em></label>
+                <p class="hint" id="f-account-hint" data-i18n="inc.accountHint"></p>
+                <input id="f-account" name="account" type="text" maxlength="300" autocomplete="off" aria-describedby="f-account-hint f-account-err">
+                <p class="error" id="f-account-err" role="alert"></p>
+              </div>
+
+              <div class="field">
+                <label for="f-notes"><span data-i18n="inc.notes"></span> <em class="opt" data-i18n="inc.optional"></em></label>
+                <p class="hint" id="f-notes-hint" data-i18n="inc.notesHint"></p>
+                <textarea id="f-notes" name="notes" rows="4" maxlength="2000" data-max="2000" aria-describedby="f-notes-hint f-notes-err"></textarea>
+                <div class="field-foot"><p class="error" id="f-notes-err" role="alert"></p><span class="counter" data-counter-for="f-notes"></span></div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg><span data-i18n="inc.save"></span></button>
+                <button class="btn btn-ghost" type="button" id="inc-clear"><span data-i18n="inc.clear"></span></button>
+              </div>
+            </form>
+
+            <aside class="incident-aside">
+              <div class="card pad">
+                <h2 class="card-title"><svg><use href="#i-info"/></svg><span data-i18n="inc.asideTitle"></span></h2>
+                <ul class="tick-list">
+                  <li data-i18n="inc.aside1"></li>
+                  <li data-i18n="inc.aside2"></li>
+                  <li data-i18n="inc.aside3"></li>
+                  <li data-i18n="inc.aside4"></li>
+                </ul>
+              </div>
+              <div class="callout callout-rose">
+                <svg class="callout-icon"><use href="#i-alert"/></svg>
+                <div><strong data-i18n="ck.minorTitle"></strong><p data-i18n="ck.minorText"></p></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ===== REPORT ===== -->
+        <section class="view" id="view-report" data-view="report" aria-labelledby="rep-title" hidden>
+          <header class="view-head">
+            <div>
+              <h1 id="rep-title" data-i18n="rep.title"></h1>
+              <p class="lead" data-i18n="rep.lead"></p>
+            </div>
+            <div class="head-actions">
+              <button class="btn btn-ghost" type="button" id="rep-refresh"><svg><use href="#i-refresh"/></svg><span data-i18n="rep.refresh"></span></button>
+              <button class="btn btn-primary" type="button" id="rep-print"><svg><use href="#i-print"/></svg><span data-i18n="rep.print"></span></button>
+            </div>
+          </header>
+          <div class="report-notes no-print" id="report-notes"></div>
+          <p class="tip no-print"><svg><use href="#i-info"/></svg><span data-i18n="rep.pdfTip"></span></p>
+          <div class="paper-wrap">
+            <article class="paper" id="report-paper" aria-label="Report preview"></article>
+          </div>
+        </section>
+
+        <!-- ===== DRAFT ===== -->
+        <section class="view" id="view-draft" data-view="draft" aria-labelledby="dr-title" hidden>
+          <header class="view-head">
+            <div>
+              <h1 id="dr-title" data-i18n="dr.title"></h1>
+              <p class="lead" data-i18n="dr.lead"></p>
+            </div>
+            <div class="head-actions">
+              <button class="btn btn-ghost" type="button" id="dr-regen"><svg><use href="#i-refresh"/></svg><span data-i18n="dr.regen"></span></button>
+              <button class="btn btn-primary" type="button" id="dr-copy"><svg><use href="#i-copy"/></svg><span data-i18n="dr.copy"></span></button>
+            </div>
+          </header>
+          <div class="callout callout-info" id="dr-noinc" hidden>
+            <svg class="callout-icon"><use href="#i-info"/></svg>
+            <div><p data-i18n="dr.noIncident"></p><a class="link-btn" href="#incident"><span data-i18n="dr.goIncident"></span> →</a></div>
+          </div>
+          <div class="card draft-card">
+            <div class="draft-bar">
+              <span class="chip" id="dr-state"></span>
+              <span class="draft-meta" id="dr-meta" aria-live="polite"></span>
+            </div>
+            <label for="draft-text" class="visually-hidden" data-i18n="dr.label"></label>
+            <textarea id="draft-text" class="draft-text" spellcheck="true"></textarea>
+          </div>
+          <div class="callout callout-warn">
+            <svg class="callout-icon"><use href="#i-alert"/></svg>
+            <div><p data-i18n="dr.disclaimer"></p></div>
+          </div>
+        </section>
+
+        <!-- ===== CHECKLIST ===== -->
+        <section class="view" id="view-checklist" data-view="checklist" aria-labelledby="ck-title" hidden>
+          <header class="view-head">
+            <div>
+              <h1 id="ck-title" data-i18n="ck.title"></h1>
+              <p class="lead" data-i18n="ck.lead"></p>
+            </div>
+            <span class="chip chip-teal" id="ck-progress" aria-live="polite"></span>
+          </header>
+
+          <div class="ck-layout">
+            <div>
+              <h2 class="section-h" data-i18n="ck.do"></h2>
+              <div class="bar" aria-hidden="true"><span id="ck-bar"></span></div>
+              <ul class="checklist" id="checklist"></ul>
+
+              <h2 class="section-h" data-i18n="ck.avoid"></h2>
+              <ul class="avoid-list">
+                <li><svg><use href="#i-x"/></svg><span data-i18n="ck.a1"></span></li>
+                <li><svg><use href="#i-x"/></svg><span data-i18n="ck.a2"></span></li>
+                <li><svg><use href="#i-x"/></svg><span data-i18n="ck.a3"></span></li>
+                <li><svg><use href="#i-x"/></svg><span data-i18n="ck.a4"></span></li>
+                <li><svg><use href="#i-x"/></svg><span data-i18n="ck.a5"></span></li>
+                <li><svg><use href="#i-x"/></svg><span data-i18n="ck.a6"></span></li>
+              </ul>
+
+              <div class="callout callout-rose">
+                <svg class="callout-icon"><use href="#i-alert"/></svg>
+                <div><strong data-i18n="ck.minorTitle"></strong><p data-i18n="ck.minorText"></p></div>
+              </div>
+            </div>
+
+            <aside>
+              <div class="card pad official">
+                <h2 class="card-title"><svg><use href="#i-users"/></svg><span data-i18n="ck.officialTitle"></span></h2>
+                <p class="muted small" data-i18n="ck.officialLead"></p>
+                <div class="official-item">
+                  <strong data-i18n="ck.o1t"></strong>
+                  <p data-i18n="ck.o1d"></p>
+                  <a class="ext-link" href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer">cybercrime.gov.in <svg><use href="#i-external"/></svg><span class="visually-hidden" data-i18n="gen.newTab"></span></a>
+                </div>
+                <div class="official-item highlight">
+                  <strong data-i18n="ck.o2t"></strong>
+                  <p data-i18n="ck.o2d"></p>
+                  <span class="source" data-i18n="ck.source" data-i18n-vars='{"src":"cybercrime.gov.in/home"}'></span>
+                </div>
+                <div class="official-item">
+                  <strong data-i18n="ck.o3t"></strong>
+                  <p data-i18n="ck.o3d"></p>
+                  <span class="source" data-i18n="ck.source" data-i18n-vars='{"src":"cybercrime.gov.in/faq"}'></span>
+                </div>
+                <div class="official-item">
+                  <strong data-i18n="ck.o4t"></strong>
+                  <p data-i18n="ck.o4d"></p>
+                  <span class="source" data-i18n="ck.source" data-i18n-vars='{"src":"cybercrime.gov.in/faq"}'></span>
+                </div>
+                <div class="official-item">
+                  <strong data-i18n="ck.o5t"></strong>
+                  <p data-i18n="ck.o5d"></p>
+                  <span class="source" data-i18n="ck.source" data-i18n-vars='{"src":"cybercrime.gov.in/faq"}'></span>
+                </div>
+                <p class="small muted" data-i18n="ck.falseInfo"></p>
+              </div>
+              <div class="callout callout-warn">
+                <svg class="callout-icon"><use href="#i-alert"/></svg>
+                <div><p data-i18n="ck.danger"></p></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </main>
+
+      <footer class="disclaimer-bar">
+        <svg><use href="#i-info"/></svg>
+        <p data-i18n="disclaimer"></p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <!-- Confirm dialog -->
+  <dialog class="dialog" id="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-text">
+    <form method="dialog" class="dialog-inner">
+      <span class="dialog-icon"><svg><use href="#i-alert"/></svg></span>
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-text"></p>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" value="cancel" id="dialog-cancel"></button>
+        <button class="btn btn-primary" value="confirm" id="dialog-confirm"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="template.js"></script>
+  <script src="hash.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

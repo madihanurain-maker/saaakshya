@@ -1,0 +1,53 @@
+/* ==========================================================================
+   Saakshyaa — print.css
+   Loaded with media="print". Whatever section is open, printing outputs only
+   the evidence report, on clean white A4 pages.
+   ========================================================================== */
+
+@page { size: A4; margin: 16mm 14mm 18mm; }
+
+html, body { background: #fff !important; color: #000 !important; }
+body { font-size: 10.5pt; line-height: 1.45; }
+
+/* Hide the application chrome */
+.sidebar, .scrim, .topbar, .disclaimer-bar, .toasts, .dialog, .skip-link,
+.view-head, .no-print, .tip, .report-notes { display: none !important; }
+
+.app { display: block !important; }
+.main-col, main { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+
+/* Always print the report section, even if another section is on screen */
+.view { display: none !important; animation: none !important; }
+#view-report { display: block !important; }
+
+.paper-wrap { padding: 0 !important; background: none !important; border: 0 !important; overflow: visible !important; }
+.paper {
+  max-width: none !important; margin: 0 !important; padding: 0 !important;
+  box-shadow: none !important; border-radius: 0 !important; font-size: 10.5pt;
+}
+
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+*, *::before, *::after { animation: none !important; transition: none !important; }
+
+.rp-head { border-bottom: 2px solid #0A1A2F; }
+.rp-brand .brand-mark { background: #0A1A2F !important; color: #2DD4BF !important; }
+.rp-title { font-size: 17pt; }
+
+.rp-section { break-inside: auto; }
+.rp-section h2 { break-after: avoid; page-break-after: avoid; font-size: 10pt; }
+.rp-kv, .rp-disclaimer-top { break-inside: avoid; page-break-inside: avoid; }
+
+/* Evidence table: keep each file's two rows (details + fingerprint) together */
+.rp-files { font-size: 9pt; }
+.rp-files thead { display: table-header-group; }
+.rp-files tbody { break-inside: avoid; page-break-inside: avoid; }
+.rp-hash { font-size: 9pt; word-break: break-all; overflow-wrap: anywhere; letter-spacing: .03em; }
+
+.rp-text { orphans: 3; widows: 3; }
+.rp-list li { break-inside: avoid; }
+.rp-foot { break-inside: avoid; }
+.rp-last { break-inside: avoid; page-break-inside: avoid; }
+*:focus, *:focus-visible { outline: none !important; }
+.rp-gen { max-width: 210px; }
+
+a { color: #000; text-decoration: none; }
